@@ -3,6 +3,7 @@ local M = {}
 local lazygit = nil
 local function toggle_lazygit()
     if not lazygit then
+        require("core.load").ensure("plugins.toggleterm")
         lazygit = require("toggleterm.terminal").Terminal:new({
             cmd = "lazygit",
             direction = "float",
@@ -66,7 +67,8 @@ M.keymap = {
     },
 }
 
-M.setup = function()
+function M.setup()
+    vim.cmd.packadd({ "gitsigns.nvim", bang = true })
     require("gitsigns").setup({
         on_attach = function(buf)
             return vim.bo[buf].filetype ~= "bigfile"

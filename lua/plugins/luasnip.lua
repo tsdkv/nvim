@@ -2,6 +2,7 @@ local M = {}
 
 M.setup = function()
     local ls = require("luasnip")
+    require("luasnip.loaders.from_vscode").lazy_load()
     local f = ls.function_node
 
     ls.add_snippets("go", {

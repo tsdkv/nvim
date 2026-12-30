@@ -60,7 +60,7 @@ function M.setup()
             },
         },
 
-        -- Use built-in vim.snippet engine — loads friendly-snippets automatically
+        -- LuaSnip provides friendly-snippets and our custom Go snippets.
         snippets = { preset = "luasnip" },
 
         -- Signature help: shows function signature when typing arguments

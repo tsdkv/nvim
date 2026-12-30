@@ -249,6 +249,69 @@ M.ensure = function(target, label)
     register(target, "ensure", label)()
 end
 
+-- Read the lightweight binding specs now. A successful setup replaces
+-- these wrappers with the plugin's original mappings.
+local function bind_keys(target)
+    local bindings = vim.deepcopy(require(target).keymap)
+    for _, spec in ipairs(bindings) do
+        local action = spec[2]
+        if action then
+            vim.validate("key action", action, "function")
+            spec[2] = function(...)
+                M.ensure(target)
+                if M.loaded(target) then
+                    return action(...)
+                end
+            end
+        end
+    end
+    require("core.keymap")(bindings)
+end
+
+-- The plugin replaces this command in setup(). Forward the first call or
+-- completion to its native implementation, preserving counts and arguments.
+local function bind_command(target, name, opts)
+    require("core.keymap")(require(target).bindings)
+    local dispatch
+    local function resolve()
+        M.ensure(target)
+        if M.loaded(target) then
+            local command = vim.api.nvim_get_commands({})[name]
+            assert(command and command.callback ~= dispatch, target .. " did not define :" .. name)
+            return command
+        end
+    end
+    dispatch = function(args)
+        local command = resolve()
+        if command then
+            command.callback(args)
+        end
+    end
+    vim.api.nvim_create_user_command(name, dispatch, {
+        nargs = "*",
+        count = opts and opts.count,
+        complete = function(...)
+            local command = resolve()
+            if command and command.complete then
+                return command.complete(...)
+            end
+            return {}
+        end,
+    })
+end
+
+M.on_key = function(target)
+    M.now(function()
+        bind_keys(target)
+    end, target .. " keys")
+end
+
+M.on_command = function(target, name, opts)
+    M.now(function()
+        bind_command(target, name, opts)
+    end, ":" .. name)
+end
+
 M.get_trace = function()
     return H.trace_log
 end

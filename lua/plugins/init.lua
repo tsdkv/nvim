@@ -51,7 +51,6 @@ load.now(function()
         gh("mason-org/mason.nvim"),
         gh("WhoIsSethDaniel/mason-tool-installer.nvim"),
 
-        gh("lewis6991/gitsigns.nvim"),
         gh("karb94/neoscroll.nvim"),
         gh("akinsho/toggleterm.nvim"),
 
@@ -93,13 +92,19 @@ load.now(function()
     })
 end, "main vim.pack.add")
 
--- Mason must put server executables on PATH before the first file opens.
-load.now("plugins.mason")
-load.now("plugins.treesitter") -- treesitter doesn't support lazy loading
+-- The bundled plugin/gitsigns.lua calls setup itself. Defer :packadd too.
+vim.pack.add({ gh("lewis6991/gitsigns.nvim") }, {
+    load = function()
+        load.on_event({ "BufReadPre", "BufNewFile" }, "plugins.git")
+        load.on_event("CmdUndefined", "plugins.git", "Gitsigns")
+    end,
+})
 
--- Deferred: one per event-loop tick to keep startup responsive
-load.later("plugins.which-key")
-load.later("nvim-web-devicons")
+-- Set up tool paths and native LSP activation before the first file.
+load.now("plugins.mason")
+load.now("plugins.treesitter")
+load.now("plugins.lsp")
+load.now("plugins.telescope") -- register the bindings only
 
 -- Apply open_current before Neo-tree handles the initial directory buffer.
 local first_arg = vim.fn.argv(0)
@@ -107,27 +112,29 @@ local opens_directory = type(first_arg) == "string" and vim.fn.isdirectory(first
 local load_tree = opens_directory and load.now or load.later
 load_tree("plugins.neo-tree")
 
+-- UI and editing features used throughout a session.
+load.later("plugins.which-key")
+load.later("nvim-web-devicons")
 load.later("plugins.persistence")
 load.later("plugins.mini")
-load.later("plugins.blink")
 load.later("plugins.conform")
-load.later("plugins.git")
 load.later("hardtime")
 load.later("plugins.bookmarks")
 load.later("plugins.neoscroll")
-load.now("plugins.telescope") -- register the bindings only
-load.later("plugins.todo-comments")
-load.later("plugins.trouble")
-load.later("plugins.flash")
-load.later("plugins.substitute")
-load.later("plugins.toggleterm")
 load.later("plugins.smart-splits")
 load.later("plugins.lualine")
+
+-- Keep bindings available even when starting with an empty buffer.
+load.on_key("plugins.git")
+load.on_key("plugins.flash")
+load.on_key("plugins.substitute")
+load.on_command("plugins.trouble", "Trouble")
+load.on_command("plugins.toggleterm", "ToggleTerm", { count = true })
+load.on_event("CmdUndefined", "plugins.toggleterm", { "TermSelect", "TermExec", "TermNew", "ToggleTerm*" })
+
+load.on_event({ "BufReadPre", "BufNewFile" }, "plugins.todo-comments")
 load.on_event("LspAttach", "plugins.fidget")
-load.later("plugins.luasnip")
-
--- Filetype-driven
+load.on_event("InsertEnter", "plugins.luasnip")
+load.on_event({ "InsertEnter", "CmdlineEnter" }, "plugins.blink")
 load.on_filetype("lua", "lazydev")
-
-load.now("plugins.lsp")
 load.on_event({ "BufRead", "BufNewFile" }, "plugins.crates", "Cargo.toml")

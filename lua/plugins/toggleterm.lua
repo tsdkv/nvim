@@ -1,6 +1,8 @@
 local M = {}
 
-M.keymap = {
+M.bindings = {
+    { [[<C-\>]], [[<cmd>execute v:count . "ToggleTerm"<cr>]], desc = "Toggle Terminal" },
+    { [[<C-\>]], "<esc><cmd>ToggleTerm<cr>", mode = "i", desc = "Toggle Terminal" },
     { "<leader>th", "<cmd>ToggleTerm direction=horizontal<cr>", desc = "Toggle Horizontal Terminal" },
     { "<leader>to", "<cmd>ToggleTerm direction=float<cr>", desc = "Toggle Floating Terminal" },
     { "<leader>tv", "<cmd>ToggleTerm direction=vertical<cr>", desc = "Toggle Vertical Terminal" },
