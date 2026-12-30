@@ -1,5 +1,5 @@
-if vim.fn.has("nvim-0.12") == 0 then
-    vim.notify("Error: Neovim >= 0.12 is required", vim.log.levels.ERROR)
+if vim.fn.has("nvim-0.13") == 0 then
+    vim.notify("Error: Neovim >= 0.13 is required", vim.log.levels.ERROR)
     return
 end
 

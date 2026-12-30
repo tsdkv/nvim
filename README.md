@@ -1,6 +1,6 @@
 # nvim
 
-Personal Neovim configuration. Requires **Neovim 0.12+**.
+Personal Neovim configuration. Requires **Neovim 0.13+**.
 
 ## Install
 
@@ -12,7 +12,7 @@ Open Neovim — plugins install automatically via the built-in `vim.pack` packag
 
 ## Architecture & Structure
 
-This configuration leverages Neovim 0.12's native `vim.pack` functionality combined with a custom lightweight lazy-loading module (`core.load`, inspired by `mini.misc`) to manage startup without relying on third-party plugin managers.
+This configuration leverages Neovim 0.13's native `vim.pack` functionality combined with a custom lightweight lazy-loading module (`core.load`, inspired by `mini.misc`) to manage startup without relying on third-party plugin managers.
 
 ```text
 .
@@ -37,7 +37,7 @@ Rust crates in the same Cargo workspace share a rust-analyzer client. Saves run 
 
 ## Requirements
 
-- Neovim 0.12+
+- Neovim 0.13+
 - Git
 - A [Nerd Font](https://www.nerdfonts.com/) for icons
 - `make` (to build Telescope FZF native extensions)
