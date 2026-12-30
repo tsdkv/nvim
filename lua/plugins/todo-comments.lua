@@ -39,7 +39,7 @@ function M.setup()
             pattern = [[.*<(KEYWORDS)\s*:]], -- pattern used for highlighting (must include KEYWORDS)
             comments_only = true, -- highlight only inside comments
             max_line_len = 400, -- ignore lines longer than this
-            exclude = {}, -- list of file types to exclude
+            exclude = { "bigfile" },
         },
     })
 end

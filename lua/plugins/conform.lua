@@ -40,6 +40,12 @@ function M.setup()
             yaml = { "prettier", stop_after_first = true },
             toml = { "taplo" },
 
+            -- Keep explicit formatting available even in large-file mode.
+            bigfile = function(buf)
+                local ft = vim.b[buf].bigfile_ft
+                return require("conform").formatters_by_ft[ft] or { "trim_whitespace" }
+            end,
+
             -- Fallback: trim trailing whitespace on any filetype without a formatter
             ["_"] = { "trim_whitespace" },
         },
@@ -64,7 +70,8 @@ function M.setup()
             -- Go formats asynchronously AFTER save instead: goimports' import
             -- resolution can exceed any sync timeout on a cold cache, and
             -- saving must never block.
-            if vim.b[bufnr].disable_autoformat or vim.bo[bufnr].filetype == "go" then
+            local ft = vim.bo[bufnr].filetype
+            if vim.b[bufnr].disable_autoformat or ft == "bigfile" or ft == "go" then
                 return
             end
             return { timeout_ms = 2000, lsp_format = "fallback" }

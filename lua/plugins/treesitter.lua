@@ -195,7 +195,7 @@ end
 
 local function setup_buffer(buf)
     vim.b[buf].treesitter_folds = nil
-    if vim.bo[buf].buftype ~= "" then
+    if vim.bo[buf].buftype ~= "" or vim.bo[buf].filetype == "bigfile" then
         return
     end
     local parser = vim.treesitter.get_parser(buf)

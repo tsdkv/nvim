@@ -7,4 +7,6 @@ vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 vim.g.no_plugin_maps = true
 
-require("core.load").now("plugins")
+local load = require("core.load")
+load.now("core.bigfile")
+load.now("plugins")
