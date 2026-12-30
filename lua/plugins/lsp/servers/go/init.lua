@@ -44,7 +44,7 @@ return {
     end,
     on_attach = function(_, bufnr)
         local tools = require("lang.go.tools")
-        require("core.load").keymap({
+        require("core.keymap")({
             { "<leader>lg", group = "Go Tools" },
             { "<leader>lge", tools.iferr, desc = "iferr: generate error block" },
             { "<leader>lgi", tools.impl, desc = "Generate interface stubs (impl)" },
@@ -64,6 +64,6 @@ return {
                 end,
                 desc = "Clear Struct Tags",
             },
-        }, { buffer = bufnr })
+        }, bufnr)
     end,
 }

@@ -1,68 +1,24 @@
 local M = {}
 
 function M.setup()
-    require("crates").setup({
+    local crates = require("crates")
+    crates.setup({
         lsp = {
             enabled = true,
             actions = true,
             completion = true,
             hover = true,
         },
-        completion = {
-            cmp = { enabled = false },
-        },
-    })
-
-    local group = vim.api.nvim_create_augroup("CratesKeymaps", { clear = true })
-    vim.api.nvim_create_autocmd("FileType", {
-        group = group,
-        pattern = "toml",
-        callback = function(ev)
-            require("core.load").keymap({
-                -- { "<leader>rc", group = "Crates" },
-                {
-                    "<leader>rcu",
-                    function()
-                        require("crates").upgrade_crate()
-                    end,
-                    desc = "Upgrade Crate",
-                },
-                {
-                    "<leader>rcU",
-                    function()
-                        require("crates").upgrade_all_crates()
-                    end,
-                    desc = "Upgrade All Crates",
-                },
-                {
-                    "<leader>rci",
-                    function()
-                        require("crates").show_crate_popup()
-                    end,
-                    desc = "Crate Info",
-                },
-                {
-                    "<leader>rcf",
-                    function()
-                        require("crates").show_features_popup()
-                    end,
-                    desc = "Crate Features",
-                },
-                {
-                    "<leader>rcd",
-                    function()
-                        require("crates").show_dependencies_popup()
-                    end,
-                    desc = "Crate Dependencies",
-                },
-                {
-                    "<leader>rcv",
-                    function()
-                        require("crates").show_versions_popup()
-                    end,
-                    desc = "Crate Versions",
-                },
-            }, { buffer = ev.buf })
+        on_attach = function(buf)
+            require("core.keymap")({
+                { "<leader>rc", group = "Crates" },
+                { "<leader>rcu", crates.upgrade_crate, desc = "Upgrade Crate" },
+                { "<leader>rcU", crates.upgrade_all_crates, desc = "Upgrade All Crates" },
+                { "<leader>rci", crates.show_crate_popup, desc = "Crate Info" },
+                { "<leader>rcf", crates.show_features_popup, desc = "Crate Features" },
+                { "<leader>rcd", crates.show_dependencies_popup, desc = "Crate Dependencies" },
+                { "<leader>rcv", crates.show_versions_popup, desc = "Crate Versions" },
+            }, buf)
         end,
     })
 end

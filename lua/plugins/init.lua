@@ -93,12 +93,12 @@ load.now(function()
     })
 end, "main vim.pack.add")
 
--- Eager: must exist before any other plugin file registers keymaps or colors
+-- Mason must put server executables on PATH before the first file opens.
 load.now("plugins.mason")
-load.now("plugins.which-key")
 load.now("plugins.treesitter") -- treesitter doesn't support lazy loading
 
 -- Deferred: one per event-loop tick to keep startup responsive
+load.later("plugins.which-key")
 load.later("nvim-web-devicons")
 
 -- Apply open_current before Neo-tree handles the initial directory buffer.

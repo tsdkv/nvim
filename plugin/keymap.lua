@@ -3,16 +3,6 @@ vim.keymap.set("n", "<leader>w", "<cmd>w<cr>", { desc = "Save File" })
 vim.keymap.set("n", "<leader>qq", "<cmd>q<cr>", { desc = "Quit Neovim" })
 vim.keymap.set("v", "<", "<gv", { desc = "Indent Left (Keep Selection)" })
 vim.keymap.set("v", ">", ">gv", { desc = "Indent Right (Keep Selection)" })
-vim.keymap.set("i", "<Tab>", "<Tab>", { desc = "Insert Tab" })
-
-vim.keymap.set("n", "<C-h>", "<C-w><C-h>", { desc = "Move focus to the left window" })
-vim.keymap.set("n", "<C-l>", "<C-w><C-l>", { desc = "Move focus to the right window" })
-vim.keymap.set("n", "<C-j>", "<C-w><C-j>", { desc = "Move focus to the lower window" })
-vim.keymap.set("n", "<C-k>", "<C-w><C-k>", { desc = "Move focus to the upper window" })
-
--- Buffer navigation
-vim.keymap.set("n", "]b", "<cmd>bnext<cr>", { desc = "Next Buffer" })
-vim.keymap.set("n", "[b", "<cmd>bprevious<cr>", { desc = "Prev Buffer" })
 vim.keymap.set("n", "<leader>x", "<cmd>bd<cr>", { desc = "Delete Buffer" })
 
 -- UI toggles (<leader>u — group label in plugins/which-key.lua)

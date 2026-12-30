@@ -18,30 +18,6 @@ local function callback_label(fn)
     return ("%s:%d"):format(info.short_src, info.linedefined)
 end
 
---- Process a keymap spec table. Calls vim.keymap.set() for each entry.
----
---- Format (same as which-key wk.add() spec):
----   { [1]=lhs, [2]=rhs, desc=string, mode?=string|table, buffer?=number, expr?=bool }
---- Group-only entries (no [2]) are skipped.
----
----@param specs table[]
----@param opts? table  Shared options merged into each entry (e.g. { buffer = bufnr })
-local function keymap(specs, opts)
-    opts = opts or {}
-    for _, k in ipairs(specs) do
-        if k[2] ~= nil then
-            local mode = k.mode or "n"
-            vim.keymap.set(mode, k[1], k[2], {
-                desc = k.desc,
-                buf = k.buffer or opts.buffer,
-                silent = k.silent ~= false,
-                noremap = k.noremap ~= false,
-                expr = k.expr,
-            })
-        end
-    end
-end
-
 local function setup_module(mod)
     if type(mod) ~= "table" then
         return
@@ -50,7 +26,7 @@ local function setup_module(mod)
         mod.setup()
     end
     if type(mod.keymap) == "table" then
-        keymap(mod.keymap)
+        require("core.keymap")(mod.keymap)
     end
 end
 
@@ -280,8 +256,5 @@ end
 M.get_timings = function()
     return timings
 end
-
---- Exposed for buffer-local keymaps (LSP on_attach, etc.)
-M.keymap = keymap
 
 return M

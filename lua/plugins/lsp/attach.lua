@@ -1,9 +1,9 @@
-local load = require("core.load")
+local keymap = require("core.keymap")
 
 local M = {}
 
 local function keymaps(bufnr)
-    load.keymap({
+    keymap({
         {
             "grd",
             function()
@@ -52,8 +52,6 @@ local function keymaps(bufnr)
             end,
             desc = "Signature Help",
         },
-        { "gra", vim.lsp.buf.code_action, desc = "Code Action", mode = { "n", "v" } },
-        { "grn", vim.lsp.buf.rename, desc = "Rename Symbol" },
         {
             "<leader>ls",
             function()
@@ -102,11 +100,11 @@ local function keymaps(bufnr)
             desc = "Next Error",
         },
         { "<leader>lR", "<cmd>lsp restart<cr>", desc = "Restart attached LSP clients" },
-    }, { buffer = bufnr })
+    }, bufnr)
 end
 
 local function inlay_hints(bufnr)
-    load.keymap({
+    keymap({
         {
             "<leader>li",
             function()
@@ -115,7 +113,7 @@ local function inlay_hints(bufnr)
             end,
             desc = "Toggle Inlay Hints",
         },
-    }, { buffer = bufnr })
+    }, bufnr)
 end
 
 local function document_highlight(_, bufnr)
