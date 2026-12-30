@@ -376,6 +376,22 @@ describe("Loader registrations and traces", function()
         assert.are.equal("loaded", load.get_trace()[3].status)
     end)
 
+    it("counts nested time once and keeps registration order after sorting", function()
+        load.now(function()
+            load.now(function()
+                load.now(function() end, "leaf")
+            end, "inner")
+        end, "outer")
+        local trace = load.get_trace()
+        local total = trace[1].self_ms + trace[2].self_ms + trace[3].self_ms
+        assert.is_true(math.abs(trace[1].duration_ms - total) < 0.000001)
+        require("core.load.trace").show(true)
+        table.insert(buffers, vim.api.nvim_get_current_buf())
+        vim.cmd.close()
+        assert.are.equal("outer", trace[1].target)
+        assert.are.equal("leaf", trace[3].target)
+    end)
+
     it("displays the winning trigger, parent, and multiline traceback in :LoadTrace", function()
         vim.notify = function() end
         package.preload[name] = function()

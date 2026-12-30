@@ -1,5 +1,7 @@
 local M = {}
 local H = {}
+local started = vim.uv.hrtime()
+local timings = {}
 
 H.augroup = function(name)
     return vim.api.nvim_create_augroup(name, { clear = true })
@@ -103,6 +105,7 @@ local function register(target, phase, label)
         entry.parent = parent and parent.target
         entry.status = "running"
         entry.start_time = vim.uv.hrtime()
+        entry.start_ms = (entry.start_time - started) / 1e6
         H.current = entry
         if not named then
             H.last_callback[target] = entry
@@ -110,6 +113,10 @@ local function register(target, phase, label)
         local ok, err = execute(target)
         H.current = parent
         entry.duration_ms = (vim.uv.hrtime() - entry.start_time) / 1e6
+        entry.self_ms = entry.duration_ms - (entry.children_ms or 0)
+        if parent then
+            parent.children_ms = (parent.children_ms or 0) + entry.duration_ms
+        end
         if ok then
             entry.status = "loaded"
         else
@@ -144,6 +151,9 @@ local function drain()
 
         run()
 
+        if H.queue_head == H.queue_tail and not timings.ready_ms then
+            timings.ready_ms = (vim.uv.hrtime() - started) / 1e6
+        end
         H.draining = false
         drain()
     end)
@@ -185,6 +195,7 @@ M.later = function(target, label)
             group = H.later_group,
             once = true,
             callback = function()
+                timings.enter_ms = (vim.uv.hrtime() - started) / 1e6
                 drain()
 
                 vim.api.nvim_del_augroup_by_id(H.later_group)
@@ -264,6 +275,10 @@ end
 
 M.get_trace = function()
     return H.trace_log
+end
+
+M.get_timings = function()
+    return timings
 end
 
 --- Exposed for buffer-local keymaps (LSP on_attach, etc.)
