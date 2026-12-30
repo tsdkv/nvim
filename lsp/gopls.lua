@@ -1,16 +1,16 @@
-local worktree = require("core.worktree")
 local markers = { "go.work", "go.mod" }
 local scopes = {}
 
 local function root_dir(buf, on_dir)
     local file = vim.fn.resolve(vim.api.nvim_buf_get_name(buf))
-    local repo = worktree.root(file)
+    -- An empty .git directory inside a service is not a repository boundary.
+    local git_dir = vim.fs.root(file, ".git/HEAD")
+    local repo = git_dir and vim.fs.dirname(git_dir)
     local project = vim.fs.root(file, { markers })
     if repo and (not project or not vim.fs.relpath(repo, project)) then
         return on_dir(repo)
     end
-    -- Each checkout has distinct absolute module paths. Keep the first
-    -- selection for each project even after changing tabs or directories.
+    -- Keep the initial service directory for each Go project.
     if project then
         local cwd = vim.fn.resolve(vim.fn.getcwd())
         if not scopes[project] and vim.fs.relpath(project, cwd) and vim.fs.relpath(cwd, file) then
@@ -21,12 +21,11 @@ local function root_dir(buf, on_dir)
             return on_dir(scope)
         end
     end
-    -- Prefer an enclosing go.work, but never a module in a parent checkout.
-    local root = vim.fs.root(file, markers)
-    if root and repo and not vim.fs.relpath(repo, root) then
-        root = project
+    local workspace = vim.fs.root(file, "go.work")
+    if workspace and (not repo or vim.fs.relpath(repo, workspace)) then
+        return on_dir(workspace)
     end
-    on_dir(root)
+    on_dir(project)
 end
 
 local function before_init(_, config)
@@ -37,8 +36,8 @@ local function before_init(_, config)
     end
     local settings = config.settings.gopls
     if not vim.uv.fs_stat(root .. "/go.mod") then
-        if root == worktree.root(root) then
-            return -- Standalone checkout with no module of its own.
+        if vim.uv.fs_stat(root .. "/.git/HEAD") then
+            return -- Standalone repository with no module of its own.
         end
         settings.expandWorkspaceToModule = false
     end

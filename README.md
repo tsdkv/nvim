@@ -99,13 +99,13 @@ to restore wrapping separately.
 
 ## LSP workspaces
 
-Go remembers the initial working directory separately for each module in
-each checkout. Start in a service directory before opening its first Go file
-to narrow diagnostics, or at the `go.mod` or `go.work` root for the full
-workspace. Changing directories later preserves the selection. Files outside
-it and nested modules use normal root detection. Each gopls client uses its
-module's local import prefix. In a `go.work` workspace, goimports handles
-grouping per file. Initial package discovery can still cover the entire module.
+Go remembers the initial working directory for each module. Start in a
+service directory to narrow diagnostics, or at the `go.mod` or `go.work`
+root for the full workspace. Changing directories after opening the first
+Go file preserves the selection. Files outside that directory and nested
+modules use normal root detection. Each gopls client uses its module's local
+import prefix. In a `go.work` workspace, goimports handles grouping per file.
+Initial package discovery can still cover the entire module.
 
 Go, Lua and Rust servers stop 60 seconds after their last buffer detaches.
 Reopening a file cancels the shutdown. Hidden buffers still count as attached.
