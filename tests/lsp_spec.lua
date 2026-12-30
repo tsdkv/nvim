@@ -66,3 +66,46 @@ describe("gopls workspace selection", function()
         assert.is_nil(config.settings.gopls["local"])
     end)
 end)
+
+describe("Document highlights", function()
+    local buf, get_clients
+
+    before_each(function()
+        buf = api.nvim_create_buf(false, true)
+        get_clients = vim.lsp.get_clients
+    end)
+
+    after_each(function()
+        vim.lsp.get_clients = get_clients
+        api.nvim_buf_delete(buf, { force = true })
+    end)
+
+    it("uses normal mode only and cleans up after the last supported client detaches", function()
+        local attach = require("plugins.lsp.attach").on_attach
+        local client = {
+            supports_method = function(_, method)
+                return method == "textDocument/documentHighlight"
+            end,
+        }
+        local group = "LspDocumentHighlight"
+        local function count(event)
+            return #api.nvim_get_autocmds({ group = group, event = event, buf = buf })
+        end
+        local function detach(id)
+            api.nvim_exec_autocmds("LspDetach", { group = group, buf = buf, data = { client_id = id } })
+        end
+        attach(client, buf)
+        attach(client, buf)
+        assert.are.equal(1, count("CursorHold"))
+        assert.are.equal(0, count("CursorHoldI"))
+        vim.lsp.get_clients = function()
+            return { { id = 2 } }
+        end
+        detach(1)
+        assert.are.equal(1, count("CursorHold"))
+        detach(2)
+        assert.are.equal(0, count("CursorHold"))
+        attach(client, buf)
+        assert.are.equal(1, count("CursorHold"))
+    end)
+end)

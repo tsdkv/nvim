@@ -116,23 +116,34 @@ local function inlay_hints(bufnr)
     }, bufnr)
 end
 
-local function document_highlight(_, bufnr)
-    local group = vim.api.nvim_create_augroup("LspDocumentHighlight_" .. bufnr, { clear = true })
-    vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
-        group = group,
-        buf = bufnr,
-        callback = function()
-            -- A client may have detached since this autocmd was registered.
-            local clients = vim.lsp.get_clients({ bufnr = bufnr, method = "textDocument/documentHighlight" })
-            if #clients > 0 then
-                vim.lsp.buf.document_highlight()
-            end
-        end,
+local highlight_group = vim.api.nvim_create_augroup("LspDocumentHighlight", { clear = true })
+local highlight_method = "textDocument/documentHighlight"
+
+local function document_highlight(buf)
+    vim.api.nvim_create_autocmd("CursorHold", {
+        group = highlight_group,
+        buf = buf,
+        callback = vim.lsp.buf.document_highlight,
     })
-    vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
-        group = group,
-        buf = bufnr,
+    vim.api.nvim_create_autocmd({ "CursorMoved", "InsertEnter" }, {
+        group = highlight_group,
+        buf = buf,
         callback = vim.lsp.buf.clear_references,
+    })
+    vim.api.nvim_create_autocmd("LspDetach", {
+        group = highlight_group,
+        buf = buf,
+        callback = function(ev)
+            -- The departing client can still be listed during LspDetach.
+            for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf, method = highlight_method })) do
+                if client.id ~= ev.data.client_id then
+                    return
+                end
+            end
+            vim.lsp.util.buf_clear_references(buf)
+            vim.api.nvim_clear_autocmds({ group = highlight_group, buf = buf })
+            vim.b[buf].lsp_doc_highlight_added = nil
+        end,
     })
 end
 
@@ -150,10 +161,10 @@ M.on_attach = function(client, bufnr)
         end
     end
 
-    if client:supports_method("textDocument/documentHighlight") then
+    if vim.bo[bufnr].filetype ~= "bigfile" and client:supports_method(highlight_method, bufnr) then
         if not vim.b[bufnr].lsp_doc_highlight_added then
             vim.b[bufnr].lsp_doc_highlight_added = true
-            document_highlight(client, bufnr)
+            document_highlight(bufnr)
         end
     end
 end
