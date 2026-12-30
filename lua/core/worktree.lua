@@ -17,4 +17,17 @@ function M.root(dir)
     return roots[marker]
 end
 
+-- A file opened by an absolute path can belong to a different checkout
+-- than the active tab. Scratch diff buffers carry their original root.
+function M.current()
+    if vim.b.review_root then
+        return vim.b.review_root
+    end
+    local file = vim.api.nvim_buf_get_name(0)
+    if file ~= "" and vim.bo.buftype == "" then
+        return M.root(vim.fn.resolve(file))
+    end
+    return M.root(vim.fn.getcwd())
+end
+
 return M

@@ -1,8 +1,20 @@
 local M = {}
 
+local function update_worktree()
+    local root = require("core.worktree").current()
+    vim.b.worktree_name = root and vim.fs.basename(root) or ""
+end
+
 M.setup = function()
     local lualine = require("lualine")
     local c = require("nord.palette")
+
+    -- Keep filesystem queries out of the statusline redraw path.
+    update_worktree()
+    vim.api.nvim_create_autocmd({ "BufEnter", "BufFilePost", "DirChanged" }, {
+        group = vim.api.nvim_create_augroup("WorktreeStatus", { clear = true }),
+        callback = update_worktree,
+    })
 
     local colors = {
         bg = c.nord2,
@@ -102,6 +114,15 @@ M.setup = function()
     })
 
     ins_left({
+        function()
+            local name = vim.b.worktree_name or ""
+            local mode = vim.g.review_mode and "[REVIEW]" or "[DEV]"
+            return name == "" and mode or mode .. " " .. name:gsub("%%", "%%%%")
+        end,
+        color = { fg = vim.g.review_mode and colors.yellow or colors.cyan, gui = "bold" },
+    })
+
+    ins_left({
         "filename",
         cond = conditions.buffer_not_empty,
         color = { fg = colors.fg, gui = "bold" },
@@ -138,6 +159,9 @@ M.setup = function()
         function()
             local clients = vim.lsp.get_clients({ bufnr = 0 })
             if #clients == 0 then
+                if vim.g.review_mode then
+                    return "LSP OFF"
+                end
                 return " No Active LSP"
             end
             local names = vim.tbl_map(function(cl)
