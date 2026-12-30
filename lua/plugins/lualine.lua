@@ -163,6 +163,12 @@ M.setup = function()
 
     ins_right({
         "diff",
+        source = function()
+            local status = vim.b.gitsigns_status_dict
+            if status then
+                return { added = status.added, modified = status.changed, removed = status.removed }
+            end
+        end,
         symbols = { added = " ", modified = "󰏫 ", removed = " " },
         diff_color = {
             added = { fg = colors.green },
