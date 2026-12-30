@@ -169,39 +169,95 @@ local function setup_treesitter_objects()
     vim.keymap.set({ "n", "x", "o" }, "T", repeat_move.builtin_T_expr, { expr = true, desc = "Till backward" })
 end
 
-M.setup = function()
-    require("core.load").later(function()
-        require("nvim-treesitter").install({
-            "c",
-            "cpp",
-            "go",
-            "rust",
-            "lua",
-            "yaml",
-            "json",
-            "markdown",
-            "markdown_inline",
-        })
-    end, "treesitter-install")
+local parsers = { "c", "cpp", "go", "rust", "lua", "yaml", "json", "markdown", "markdown_inline" }
 
-    vim.api.nvim_create_autocmd("FileType", {
-        group = vim.api.nvim_create_augroup("CoreTreesitter", { clear = true }),
-        pattern = "*",
-        callback = function(args)
-            -- Start syntax highlighting safely (ignores files without parsers)
-            vim.npcall(vim.treesitter.start, args.buf)
+local function install_missing()
+    -- Avoid loading the installer and parser manifest on normal startups.
+    local dir = vim.fn.stdpath("data") .. "/site/parser/"
+    for _, lang in ipairs(parsers) do
+        if not vim.uv.fs_stat(dir .. lang .. ".so") then
+            require("nvim-treesitter").install(parsers)
+            return
+        end
+    end
+end
 
-            -- Enable AST-based folding for the current window
-            vim.wo[0][0].foldexpr = vim.treesitter.foldexpr
-            vim.wo[0][0].foldmethod = "expr"
-            vim.wo[0][0].foldtext = ""
+local function setup_folds(win)
+    local buf = vim.api.nvim_win_get_buf(win)
+    if not vim.b[buf].treesitter_folds or vim.wo[win].diff then
+        return
+    end
+    local options = vim.wo[win][0]
+    options.foldexpr = vim.treesitter.foldexpr
+    options.foldmethod = "expr"
+    options.foldtext = ""
+end
 
-            -- Enable AST-based indentation for the current buffer
-            vim.bo[args.buf].indentexpr = require("nvim-treesitter").indentexpr
+local function setup_buffer(buf)
+    vim.b[buf].treesitter_folds = nil
+    if vim.bo[buf].buftype ~= "" then
+        return
+    end
+    local parser = vim.treesitter.get_parser(buf)
+    if not parser then
+        return
+    end
+    local lang = parser:lang()
+    if not vim.treesitter.highlighter.active[buf] and vim.treesitter.query.get(lang, "highlights") then
+        vim.treesitter.start(buf)
+    end
+    if vim.treesitter.query.get(lang, "indents") then
+        vim.bo[buf].indentexpr = require("nvim-treesitter").indentexpr
+    end
+    if vim.treesitter.query.get(lang, "folds") then
+        vim.b[buf].treesitter_folds = true
+        if vim.api.nvim_get_current_buf() == buf then
+            setup_folds(vim.api.nvim_get_current_win())
+        end
+    end
+end
+
+function M.setup()
+    local group = vim.api.nvim_create_augroup("CoreTreesitter", { clear = true })
+    local load = require("core.load")
+    if vim.fn.executable(vim.fn.stdpath("data") .. "/mason/bin/tree-sitter") == 1 then
+        load.later(install_missing, "treesitter-install")
+    else
+        -- On a fresh machine the CLI is installed asynchronously by Mason.
+        load.on_event("User", install_missing, "MasonToolsUpdateCompleted", "treesitter-install")
+    end
+
+    vim.api.nvim_create_autocmd("PackChanged", {
+        group = group,
+        callback = function(ev)
+            if ev.data.spec.name == "nvim-treesitter" and ev.data.kind == "update" then
+                require("nvim-treesitter").update(nil, { summary = true })
+            end
         end,
     })
-
-    require("core.load").later(setup_treesitter_objects, "treesitter-textobjects")
+    vim.api.nvim_create_autocmd("FileType", {
+        group = group,
+        callback = function(ev)
+            setup_buffer(ev.buf)
+        end,
+    })
+    vim.api.nvim_create_autocmd("BufWinEnter", {
+        group = group,
+        callback = function(ev)
+            setup_folds(ev.win)
+        end,
+    })
+    -- Lua fold expressions aren't serialized by :mksession. Restore just our
+    -- settings in visible buffers without replaying every FileType callback.
+    vim.api.nvim_create_autocmd("SessionLoadPost", {
+        group = group,
+        callback = function()
+            for _, win in ipairs(vim.api.nvim_list_wins()) do
+                setup_folds(win)
+            end
+        end,
+    })
+    load.later(setup_treesitter_objects, "treesitter-textobjects")
 end
 
 return M
