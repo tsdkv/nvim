@@ -1,18 +1,16 @@
 local M = {}
 
-local terminals = {}
+local lazygit = nil
 local function toggle_lazygit()
-    local dir = require("core.worktree").current() or vim.fn.getcwd()
-    if not terminals[dir] then
+    if not lazygit then
         require("core.load").ensure("plugins.toggleterm")
-        terminals[dir] = require("toggleterm.terminal").Terminal:new({
+        lazygit = require("toggleterm.terminal").Terminal:new({
             cmd = "lazygit",
-            dir = dir,
             direction = "float",
             float_opts = { border = "rounded" },
         })
     end
-    terminals[dir]:toggle()
+    lazygit:toggle()
 end
 
 M.keymap = {

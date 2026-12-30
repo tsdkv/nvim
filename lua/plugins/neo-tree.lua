@@ -5,7 +5,7 @@ M.keymap = {
 }
 
 M.setup = function()
-    -- Checking ignored files can require a full worktree scan even when
+    -- Checking ignored files can require a full repository scan even when
     -- Git status itself is scoped to a service directory.
     local git_status = not vim.g.review_mode and vim.fn.executable("git") == 1
 

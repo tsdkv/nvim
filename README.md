@@ -53,29 +53,13 @@ includes those calls. The two milestones measure elapsed time from the start
 of `core.load` to `VimEnter` and to the end of the initial queue. External
 processes such as language servers may still be starting. Press `q` to close.
 
-## Reviewing agent changes
+## Review mode
 
 Run `NVIM_MODE=review nvim .` from the service directory to read changes
 without automatically starting language servers. The mode applies to the
-entire Neovim process. Plain `nvim .` starts in development mode. Lualine
-shows the mode and checkout name alongside the Git branch or detached commit.
-
-| Key | Action |
-| --- | --- |
-| `<leader>aw` | Pick a worktree and open it in a new tab. Keep the relative service directory when it exists. |
-| `<leader>ar` | Review changed files in Telescope. Enter opens a read-only diff in a split. Press `q` to close it. |
-| `<leader>af` | Preview the same changes. Enter opens the actual file, or the diff for a deletion. |
-| `<leader>ad` | Show the current file's changes on disk. |
-| `<leader>al` | In Review, start or reuse the language server for this buffer only. Also available as `:ReviewLsp`. |
-| `<leader>gg` | Open LazyGit for the active checkout. Each worktree has its own terminal. |
-
-The review pickers cover the whole worktree, including committed, staged,
-unstaged and untracked files. They compare files on disk to the merge base
-with the local `origin/HEAD` ref. If unavailable, the picker shows `HEAD`
-and covers outstanding changes only. Use `:WorktreeReview main` or another
-explicit ref to change the base. Reopen the picker to refresh the file list.
-Renames appear as deletion and addition. Untracked files over 2 MiB and
-special files skip diff previews. Unsaved buffer edits stay out of the diff.
+entire Neovim process. Use `:ReviewLsp` to start or reuse a language server
+for the current buffer only. Plain `nvim .` starts in development mode.
+Lualine shows `[REVIEW]` or `[DEV]` alongside the Git branch.
 
 Review keeps Tree-sitter, Gitsigns, search, native file reloads and explicit
 formatting. It skips session persistence, Mason startup checks, Crates and

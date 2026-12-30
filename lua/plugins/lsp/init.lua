@@ -1,7 +1,7 @@
 local M = {}
 local servers = { "gopls", "lua_ls", "rust_analyzer" }
 
--- vim.lsp.enable() would also start clients for other loaded checkouts.
+-- vim.lsp.enable() would also start clients for other loaded buffers.
 local function start_for_buffer()
     local buf = vim.api.nvim_get_current_buf()
     local ft = vim.bo[buf].filetype
@@ -48,7 +48,6 @@ function M.setup()
     -- blink.cmp registers completion capabilities in its plugin script.
     if vim.g.review_mode then
         vim.api.nvim_create_user_command("ReviewLsp", start_for_buffer, { desc = "Start LSP for this buffer" })
-        vim.keymap.set("n", "<leader>al", start_for_buffer, { desc = "Start LSP for this buffer" })
     else
         vim.lsp.enable(servers)
     end
