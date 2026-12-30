@@ -5,11 +5,14 @@ M.keymap = {
 }
 
 M.setup = function()
-    local git_available = vim.fn.executable("git") == 1
+    -- Checking ignored files can require a full worktree scan even when
+    -- Git status itself is scoped to a service directory.
+    local git_status = not vim.g.review_mode and vim.fn.executable("git") == 1
 
     require("neo-tree").setup({
         close_if_last_window = true,
-        enable_git_status = git_available,
+        enable_git_status = git_status,
+        enable_refresh_on_write = not vim.g.review_mode,
         git_status_scope_to_path = true,
         auto_clean_after_session_restore = true,
         enable_diagnostics = false,
@@ -109,11 +112,11 @@ M.setup = function()
         filesystem = {
             follow_current_file = { enabled = true },
             filtered_items = {
-                hide_gitignored = git_available,
+                hide_gitignored = git_status,
                 hide_dotfiles = true,
             },
             hijack_netrw_behavior = "open_current",
-            use_libuv_file_watcher = vim.fn.has("win32") ~= 1,
+            use_libuv_file_watcher = not vim.g.review_mode and vim.fn.has("win32") ~= 1,
         },
 
         event_handlers = {

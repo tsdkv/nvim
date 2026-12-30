@@ -1,4 +1,27 @@
 local M = {}
+local servers = { "gopls", "lua_ls", "rust_analyzer" }
+
+-- vim.lsp.enable() would also start clients for other loaded checkouts.
+local function start_for_buffer()
+    local buf = vim.api.nvim_get_current_buf()
+    local ft = vim.bo[buf].filetype
+    for _, name in ipairs(servers) do
+        local config = vim.deepcopy(vim.lsp.config[name])
+        if vim.bo[buf].buftype == "" and vim.list_contains(config.filetypes, ft) then
+            local function start(root)
+                if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype == ft then
+                    config.root_dir = root
+                    vim.lsp.start(config, { bufnr = buf })
+                end
+            end
+            if type(config.root_dir) == "function" then
+                return config.root_dir(buf, start)
+            end
+            return start(config.root_dir or vim.fs.root(buf, config.root_markers))
+        end
+    end
+    vim.notify("No language server configured for this buffer", vim.log.levels.INFO)
+end
 
 function M.setup()
     vim.diagnostic.config({
@@ -22,7 +45,12 @@ function M.setup()
 
     -- Neovim loads lsp/<name>.lua and starts clients for matching buffers.
     -- blink.cmp registers completion capabilities in its plugin script.
-    vim.lsp.enable({ "gopls", "lua_ls", "rust_analyzer" })
+    if vim.g.review_mode then
+        vim.api.nvim_create_user_command("ReviewLsp", start_for_buffer, { desc = "Start LSP for this buffer" })
+        vim.keymap.set("n", "<leader>al", start_for_buffer, { desc = "Start LSP for this buffer" })
+    else
+        vim.lsp.enable(servers)
+    end
 end
 
 return M

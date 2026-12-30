@@ -71,13 +71,13 @@ function M.setup()
             -- resolution can exceed any sync timeout on a cold cache, and
             -- saving must never block.
             local ft = vim.bo[bufnr].filetype
-            if vim.b[bufnr].disable_autoformat or ft == "bigfile" or ft == "go" then
+            if vim.g.review_mode or vim.b[bufnr].disable_autoformat or ft == "bigfile" or ft == "go" then
                 return
             end
             return { timeout_ms = 2000, lsp_format = "fallback" }
         end,
         format_after_save = function(bufnr)
-            if vim.b[bufnr].disable_autoformat or vim.bo[bufnr].filetype ~= "go" then
+            if vim.g.review_mode or vim.b[bufnr].disable_autoformat or vim.bo[bufnr].filetype ~= "go" then
                 return
             end
             return { lsp_format = "fallback" }

@@ -115,7 +115,11 @@ load_tree("plugins.neo-tree")
 -- UI and editing features used throughout a session.
 load.later("plugins.which-key")
 load.later("nvim-web-devicons")
-load.later("plugins.persistence")
+if not vim.g.review_mode then
+    load.later("plugins.persistence")
+    -- Crates starts its own LSP and requests registry data on Cargo.toml.
+    load.on_event({ "BufRead", "BufNewFile" }, "plugins.crates", "Cargo.toml")
+end
 load.later("plugins.mini")
 load.later("plugins.conform")
 load.later("hardtime")
@@ -138,4 +142,3 @@ load.on_event("LspAttach", "plugins.fidget")
 load.on_event("InsertEnter", "plugins.luasnip")
 load.on_event({ "InsertEnter", "CmdlineEnter" }, "plugins.blink")
 load.on_filetype("lua", "lazydev")
-load.on_event({ "BufRead", "BufNewFile" }, "plugins.crates", "Cargo.toml")
