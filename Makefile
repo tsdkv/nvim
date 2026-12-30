@@ -1,8 +1,8 @@
 TESTS_DIR = tests
-INIT_LUA = init.lua
 
+test: export VIMINIT ?= lua vim.cmd.packadd("plenary.nvim")
 test:
-	nvim --headless -c "PlenaryBustedDirectory $(TESTS_DIR)"
+	nvim --headless -i NONE --noplugin -c "PlenaryBustedDirectory $(TESTS_DIR) { minimal_init = 'tests/init.lua' }"
 
 format:
 	stylua .

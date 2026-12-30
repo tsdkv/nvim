@@ -1,4 +1,5 @@
 local api = vim.api
+vim.lsp.enable("lua_ls", false)
 
 describe("Tree-sitter setup", function()
     local buf

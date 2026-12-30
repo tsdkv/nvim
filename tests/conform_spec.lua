@@ -1,6 +1,9 @@
 local api = vim.api
 local config = require("plugins.conform")
 
+-- FileType changes here exercise the formatter without spawning real servers.
+vim.lsp.enable({ "lua_ls", "gopls" }, false)
+
 describe("Write without formatting", function()
     local buf, path, previous
 
