@@ -123,14 +123,11 @@ load.later("plugins.substitute")
 load.later("plugins.toggleterm")
 load.later("plugins.smart-splits")
 load.later("plugins.lualine")
-load.later("plugins.fidget")
+load.on_event("LspAttach", "plugins.fidget")
 load.later("plugins.luasnip")
 
 -- Filetype-driven
 load.on_filetype("lua", "lazydev")
 
--- Event-driven: LSP infrastructure loads on first file open;
--- it auto-discovers server modules under plugins/lsp/servers/ and
--- arranges its own FileType-driven lazy setup for each.
-load.on_event({ "BufReadPre", "BufNewFile" }, "plugins.lsp")
+load.now("plugins.lsp")
 load.on_event({ "BufRead", "BufNewFile" }, "plugins.crates", "Cargo.toml")

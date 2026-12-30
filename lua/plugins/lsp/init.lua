@@ -1,29 +1,6 @@
 local M = {}
 
--- LSP servers, one module name per entry under servers/. Comment a line
--- out to disable that server entirely.
-local server_modules = { "go", "lua", "rust" }
-
-local check_type = require("core.utils").check_type
-local function check_server_config(config)
-    check_type("config", config, "table", false)
-
-    check_type("name", config.name, "string", false)
-    check_type("filetypes", config.filetypes, "table", true)
-    check_type("setup", config.setup, "function", true)
-    check_type("on_attach", config.on_attach, "function", true)
-end
-
-local load = require("core.load")
-
 function M.setup()
-    load.ensure("plugins.blink")
-
-    -- Advertise extended blink.cmp capabilities to every LSP server.
-    vim.lsp.config("*", {
-        capabilities = require("blink.cmp").get_lsp_capabilities(),
-    })
-
     vim.diagnostic.config({
         signs = true,
         underline = true,
@@ -33,37 +10,19 @@ function M.setup()
         float = { border = "rounded", source = true, header = "", prefix = "" },
     })
 
-    local handlers = {}
-
-    for _, name in ipairs(server_modules) do
-        local mod = require("plugins.lsp.servers." .. name)
-        check_server_config(mod)
-
-        if mod.name and mod.on_attach then
-            handlers[mod.name] = mod.on_attach
-        end
-        if mod.filetypes and mod.setup then
-            load.on_filetype(mod.filetypes, mod.setup, "LSP: " .. mod.name)
-        end
-    end
-
-    local attach = require("plugins.lsp.attach")
     vim.api.nvim_create_autocmd("LspAttach", {
         group = vim.api.nvim_create_augroup("UserLspAttach", { clear = true }),
         callback = function(ev)
             local client = vim.lsp.get_client_by_id(ev.data.client_id)
-            if not client then
-                return
-            end
-
-            attach.on_attach(client, ev.buf)
-
-            local handler = handlers[client.name]
-            if handler then
-                handler(client, ev.buf)
+            if client then
+                require("plugins.lsp.attach").on_attach(client, ev.buf)
             end
         end,
     })
+
+    -- Neovim loads lsp/<name>.lua and starts clients for matching buffers.
+    -- blink.cmp registers completion capabilities in its plugin script.
+    vim.lsp.enable({ "gopls", "lua_ls", "rust_analyzer" })
 end
 
 return M

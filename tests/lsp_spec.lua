@@ -1,0 +1,68 @@
+local api = vim.api
+
+describe("Native LSP configs", function()
+    it("enables all three servers and resolves the binaries through Mason", function()
+        for _, name in ipairs({ "lua_ls", "rust_analyzer", "gopls" }) do
+            assert.is_true(vim.lsp.is_enabled(name))
+            local config = vim.lsp.config[name]
+            assert.is_table(config.filetypes)
+            assert.is_string(config.cmd[1])
+        end
+        assert.are.equal(vim.fn.stdpath("data") .. "/mason/bin", vim.split(vim.env.PATH, ":")[1])
+    end)
+end)
+
+describe("gopls workspace selection", function()
+    local base, cwd, server, buf
+
+    before_each(function()
+        base = vim.fn.tempname()
+        cwd = vim.fn.getcwd()
+        server = dofile(api.nvim_get_runtime_file("lsp/gopls.lua", false)[1])
+        for _, name in ipairs({ "one", "two", "one/service/nested" }) do
+            vim.fn.mkdir(base .. "/" .. name, "p")
+            vim.fn.writefile({ "module example.com/" .. name }, base .. "/" .. name .. "/go.mod")
+        end
+        buf = api.nvim_create_buf(false, false)
+    end)
+
+    after_each(function()
+        api.nvim_set_current_dir(cwd)
+        api.nvim_buf_delete(buf, { force = true })
+        vim.fn.delete(base, "rf")
+    end)
+
+    local function client_for(dir)
+        api.nvim_buf_set_name(buf, base .. "/" .. dir .. "/main.go")
+        local config = vim.deepcopy(server)
+        server.root_dir(buf, function(root)
+            config.root_dir = root
+        end)
+        server.before_init({}, config)
+        return config
+    end
+
+    it("captures cwd on first use, respects nested modules and groups imports per client", function()
+        api.nvim_set_current_dir(base .. "/one/service")
+        local one = client_for("one/service")
+        assert.are.equal(base .. "/one/service", one.root_dir)
+        assert.is_false(one.settings.gopls.expandWorkspaceToModule)
+        api.nvim_set_current_dir(base .. "/two")
+        local nested = client_for("one/service/nested")
+        assert.are.equal(base .. "/one/service/nested", nested.root_dir)
+        assert.are.equal("example.com/one/service/nested", nested.settings.gopls["local"])
+        local two = client_for("two")
+        assert.are.equal("example.com/two", two.settings.gopls["local"])
+        assert.is_nil(two.settings.gopls.expandWorkspaceToModule)
+        assert.are.equal("example.com/one", one.settings.gopls["local"])
+        assert.are.equal(one.root_dir, client_for("one/service").root_dir)
+    end)
+
+    it("does not impose one module prefix on a go.work workspace", function()
+        vim.fn.writefile({ "go 1.22", "use (", "./one", "./two", ")" }, base .. "/go.work")
+        api.nvim_set_current_dir(base)
+        local config = client_for("one")
+        assert.are.equal(base, config.root_dir)
+        assert.is_nil(config.settings.gopls["local"])
+    end)
+end)
