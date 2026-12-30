@@ -65,15 +65,29 @@ local function run_builtin(name)
 end
 
 local function worktrees(action)
-    return function()
+    return function(opts)
         if M.ensure_setup() then
-            require("plugins.telescope.worktrees")[action]()
+            local picker = require("plugins.telescope.worktrees")
+            if action == "switch" then
+                return picker.switch()
+            end
+            picker.changes(action, opts and opts.fargs[1])
         end
     end
 end
 
+function M.setup()
+    vim.api.nvim_create_user_command("WorktreeReview", worktrees("review"), {
+        nargs = "?",
+        desc = "Review changes on disk against the merge base with a Git ref",
+    })
+end
+
 M.keymap = {
     { "<leader>aw", worktrees("switch"), desc = "Open worktree in new tab" },
+    { "<leader>ar", worktrees("review"), desc = "Review worktree diffs" },
+    { "<leader>af", worktrees("files"), desc = "Open changed file" },
+    { "<leader>ad", worktrees("diff"), desc = "Diff current file on disk" },
     { "<leader>f<cr>", run_builtin("resume"), desc = "Resume last search" },
     { "<leader>ff", run_builtin("find_files"), desc = "Find files" },
     { "<leader>fg", run_builtin("live_grep"), desc = "Live grep" },
