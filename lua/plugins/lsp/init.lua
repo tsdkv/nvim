@@ -24,6 +24,7 @@ local function start_for_buffer()
 end
 
 function M.setup()
+    require("plugins.lsp.idle").setup(servers, 60000)
     vim.diagnostic.config({
         signs = true,
         underline = true,
