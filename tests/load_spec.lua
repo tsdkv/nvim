@@ -28,7 +28,7 @@ describe("Configuration Loader Framework", function()
 
         assert.are.same({}, order, "The queue should not execute before VimEnter")
 
-        vim.api.nvim_exec_autocmds("VimEnter", {})
+        vim.api.nvim_exec_autocmds("VimEnter")
 
         assert(vim.v.vim_did_enter == 0, "check vim_did_enter == 0")
 
@@ -94,7 +94,7 @@ describe("Configuration Loader Framework", function()
         assert.are.equal(1, #autocmds, "There should be exactly one VimEnter autocmd registered")
         assert.is_true(autocmds[1].once, "The autocmd must be registered with 'once = true'")
 
-        vim.api.nvim_exec_autocmds("VimEnter", {})
+        vim.api.nvim_exec_autocmds("VimEnter")
 
         -- Flush the Event Loop to clear the schedule
         local ignore_key = vim.api.nvim_replace_termcodes("<Ignore>", true, false, true)
@@ -158,7 +158,7 @@ describe("Loader registrations and traces", function()
         load.later(function()
             done = true
         end, "end of test queue")
-        vim.api.nvim_exec_autocmds("VimEnter", {})
+        vim.api.nvim_exec_autocmds("VimEnter")
         assert.is_true(vim.wait(1000, function()
             return done
         end, 1))
@@ -294,7 +294,7 @@ describe("Loader registrations and traces", function()
         end
         vim.bo[buf].filetype = "loaderspec"
         load.on_filetype("loaderspec", callback, "same label")
-        vim.api.nvim_exec_autocmds("FileType", { buffer = buf })
+        vim.api.nvim_exec_autocmds("FileType", { buf = buf })
         assert.is_true(vim.wait(1000, function()
             return count == 3
         end, 1))

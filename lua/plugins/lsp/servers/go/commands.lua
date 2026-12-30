@@ -34,7 +34,7 @@ function M.gc_details()
     client:exec_cmd({
         title = "Toggle GC details",
         command = "gopls.gc_details",
-        arguments = { vim.uri_from_bufnr(0) },
+        arguments = { vim.uri.from_buf(0) },
     }, { bufnr = 0 })
 end
 

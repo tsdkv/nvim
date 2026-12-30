@@ -27,7 +27,7 @@ function M.impl()
 
     local function release_mark()
         if vim.api.nvim_buf_is_loaded(buf) then
-            local pos = vim.api.nvim_buf_get_extmark_by_id(buf, impl_marks, mark, {})
+            local pos = vim.api.nvim_buf_get_extmark_by_id(buf, impl_marks, mark)
             vim.api.nvim_buf_del_extmark(buf, impl_marks, mark)
             return pos[1]
         end

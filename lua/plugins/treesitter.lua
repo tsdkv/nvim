@@ -189,15 +189,15 @@ M.setup = function()
         pattern = "*",
         callback = function(args)
             -- Start syntax highlighting safely (ignores files without parsers)
-            pcall(vim.treesitter.start, args.buf)
+            vim.npcall(vim.treesitter.start, args.buf)
 
             -- Enable AST-based folding for the current window
-            vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+            vim.wo[0][0].foldexpr = vim.treesitter.foldexpr
             vim.wo[0][0].foldmethod = "expr"
             vim.wo[0][0].foldtext = ""
 
             -- Enable AST-based indentation for the current buffer
-            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            vim.bo[args.buf].indentexpr = require("nvim-treesitter").indentexpr
         end,
     })
 

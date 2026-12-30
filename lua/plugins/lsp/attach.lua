@@ -122,7 +122,7 @@ local function document_highlight(_, bufnr)
     local group = vim.api.nvim_create_augroup("LspDocumentHighlight_" .. bufnr, { clear = true })
     vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
         group = group,
-        buffer = bufnr,
+        buf = bufnr,
         callback = function()
             -- A client may have detached since this autocmd was registered.
             local clients = vim.lsp.get_clients({ bufnr = bufnr, method = "textDocument/documentHighlight" })
@@ -133,7 +133,7 @@ local function document_highlight(_, bufnr)
     })
     vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
         group = group,
-        buffer = bufnr,
+        buf = bufnr,
         callback = vim.lsp.buf.clear_references,
     })
 end

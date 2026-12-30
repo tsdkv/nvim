@@ -31,7 +31,7 @@ local function keymap(specs, opts)
             local mode = k.mode or "n"
             vim.keymap.set(mode, k[1], k[2], {
                 desc = k.desc,
-                buffer = k.buffer or opts.buffer,
+                buf = k.buffer or opts.buffer,
                 silent = k.silent ~= false,
                 noremap = k.noremap ~= false,
                 expr = k.expr,
