@@ -25,7 +25,6 @@ end
 return {
     name = "rust_analyzer",
     filetypes = { "rust" },
-    tools = { "rust-analyzer" },
     setup = function()
         vim.lsp.config("rust_analyzer", {
             cmd = { "rust-analyzer" },

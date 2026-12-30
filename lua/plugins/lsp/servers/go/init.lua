@@ -28,7 +28,6 @@ end
 return {
     name = "gopls",
     filetypes = { "go", "gomod", "gowork", "gotmpl" },
-    tools = { "gopls", "iferr", "goimports", "gofumpt", "impl", "gomodifytags" },
     setup = function()
         local config = {
             cmd = { "gopls" },

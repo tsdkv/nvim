@@ -10,7 +10,6 @@ local function check_server_config(config)
 
     check_type("name", config.name, "string", false)
     check_type("filetypes", config.filetypes, "table", true)
-    check_type("tools", config.tools, "table", true)
     check_type("setup", config.setup, "function", true)
     check_type("on_attach", config.on_attach, "function", true)
 end
@@ -34,14 +33,12 @@ function M.setup()
         float = { border = "rounded", source = true, header = "", prefix = "" },
     })
 
-    local tools = {}
     local handlers = {}
 
     for _, name in ipairs(server_modules) do
         local mod = require("plugins.lsp.servers." .. name)
         check_server_config(mod)
 
-        vim.list_extend(tools, mod.tools or {})
         if mod.name and mod.on_attach then
             handlers[mod.name] = mod.on_attach
         end
@@ -49,13 +46,6 @@ function M.setup()
             load.on_filetype(mod.filetypes, mod.setup, "LSP: " .. mod.name)
         end
     end
-
-    load.later(function()
-        require("mason-tool-installer").setup({
-            ensure_installed = tools,
-            run_on_start = true,
-        })
-    end, "mason-tool-installer")
 
     local attach = require("plugins.lsp.attach")
     vim.api.nvim_create_autocmd("LspAttach", {

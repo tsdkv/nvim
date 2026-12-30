@@ -94,6 +94,7 @@ load.now(function()
 end, "main vim.pack.add")
 
 -- Eager: must exist before any other plugin file registers keymaps or colors
+load.now("plugins.mason")
 load.now("plugins.which-key")
 load.now("plugins.treesitter") -- treesitter doesn't support lazy loading
 
@@ -111,7 +112,6 @@ load.later("plugins.mini")
 load.later("plugins.blink")
 load.later("plugins.conform")
 load.later("plugins.git")
-load.later("mason")
 load.later("hardtime")
 load.later("plugins.bookmarks")
 load.later("plugins.neoscroll")
