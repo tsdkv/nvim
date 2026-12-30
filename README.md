@@ -53,6 +53,37 @@ includes those calls. The two milestones measure elapsed time from the start
 of `core.load` to `VimEnter` and to the end of the initial queue. External
 processes such as language servers may still be starting. Press `q` to close.
 
+## Reviewing agent changes
+
+Run `NVIM_MODE=review nvim .` from the service directory to read changes
+without automatically starting language servers. The mode applies to the
+entire Neovim process. Plain `nvim .` starts in development mode. Lualine
+shows the mode and checkout name alongside the Git branch or detached commit.
+
+| Key | Action |
+| --- | --- |
+| `<leader>aw` | Pick a worktree and open it in a new tab. Keep the relative service directory when it exists. |
+| `<leader>ar` | Review changed files in Telescope. Enter opens a read-only diff in a split. Press `q` to close it. |
+| `<leader>af` | Preview the same changes. Enter opens the actual file, or the diff for a deletion. |
+| `<leader>ad` | Show the current file's changes on disk. |
+| `<leader>al` | In Review, start or reuse the language server for this buffer only. Also available as `:ReviewLsp`. |
+| `<leader>gg` | Open LazyGit for the active checkout. Each worktree has its own terminal. |
+
+The review pickers cover the whole worktree, including committed, staged,
+unstaged and untracked files. They compare files on disk to the merge base
+with the local `origin/HEAD` ref. If unavailable, the picker shows `HEAD`
+and covers outstanding changes only. Use `:WorktreeReview main` or another
+explicit ref to change the base. Reopen the picker to refresh the file list.
+Renames appear as deletion and addition. Untracked files over 2 MiB and
+special files skip diff previews. Unsaved buffer edits stay out of the diff.
+
+Review keeps Tree-sitter, Gitsigns, search, native file reloads and explicit
+formatting. It skips session persistence, Mason startup checks, Crates and
+automatic formatting on save. Files remain editable. Neo-tree skips live
+directory updates, Git status and filtering ignored files in Review. Press
+`R` in the tree to refresh. In development mode, Neo-tree scopes Git status
+to the displayed directory.
+
 ## Saving and large files
 
 `<leader>w` saves normally. Go runs goimports and gofumpt asynchronously
@@ -68,12 +99,18 @@ to restore wrapping separately.
 
 ## LSP workspaces
 
-Go captures the working directory when you first open a Go file. Use `:cd`
-beforehand to focus diagnostics on a service directory, or start at the
-`go.mod` or `go.work` root for the full workspace. Later directory changes
-keep the selected root. Files outside it and files in nested modules use
-normal root detection. Each gopls client uses its module's local import
-prefix. In a `go.work` workspace, goimports handles grouping per file.
+Go remembers the initial working directory separately for each module in
+each checkout. Start in a service directory before opening its first Go file
+to narrow diagnostics, or at the `go.mod` or `go.work` root for the full
+workspace. Changing directories later preserves the selection. Files outside
+it and nested modules use normal root detection. Each gopls client uses its
+module's local import prefix. In a `go.work` workspace, goimports handles
+grouping per file. Initial package discovery can still cover the entire module.
+
+Go, Lua and Rust servers stop 60 seconds after their last buffer detaches.
+Reopening a file cancels the shutdown. Hidden buffers still count as attached.
+Use `:bdelete` to release a buffer or `:lsp stop` to stop the clients attached
+to the current buffer immediately.
 
 In a Go buffer, `<leader>lgs` switches from the default Staticcheck subset
 to full checks and then toggles them off or on. `<leader>lgt` adds struct
