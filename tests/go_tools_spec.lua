@@ -2,9 +2,11 @@ local tools = require("lang.go.tools")
 local api = vim.api
 
 describe("Go tool mappings", function()
+    local original_select, original_notify
     local source, other, original_input, original_system, original_systemlist
 
     before_each(function()
+        original_select, original_notify = vim.ui.select, vim.notify
         original_input, original_system, original_systemlist = vim.ui.input, vim.system, vim.fn.systemlist
         source = api.nvim_create_buf(true, false)
         other = api.nvim_create_buf(true, false)
@@ -12,6 +14,7 @@ describe("Go tool mappings", function()
     end)
 
     after_each(function()
+        vim.ui.select, vim.notify = original_select, original_notify
         vim.ui.input, vim.system, vim.fn.systemlist = original_input, original_system, original_systemlist
         for _, buf in ipairs({ source, other }) do
             if api.nvim_buf_is_valid(buf) then
@@ -85,5 +88,56 @@ describe("Go tool mappings", function()
         assert.are.equal(1, #api.nvim_buf_get_extmarks(source, ns, 0, -1))
         answer(nil)
         assert.are.same({}, api.nvim_buf_get_extmarks(source, ns, 0, -1))
+    end)
+    it("uses an unsaved UTF-8 snapshot and applies tags only to the original buffer", function()
+        local name = vim.fn.tempname() .. ".go"
+        api.nvim_buf_set_name(source, name)
+        local lines = { "// café", "type T struct {", "  N int", "}", "// tail" }
+        api.nvim_buf_set_lines(source, 0, -1, false, lines)
+        api.nvim_win_set_cursor(0, { 3, 2 })
+        local text = table.concat(lines, "\n") .. "\n"
+        local command, input, finish
+        vim.system = function(cmd, opts, callback)
+            command, input, finish = cmd, opts.stdin, callback
+        end
+        vim.ui.input = function(_, answer)
+            api.nvim_set_current_buf(other)
+            answer("json")
+        end
+        vim.ui.select = function(_, _, answer)
+            answer("snakecase")
+        end
+        tools.modify_tags(false)
+        assert.are.equal(name .. "\n" .. #text .. "\n" .. text, input)
+        assert.is_false(vim.list_contains(command, "-w"))
+        assert.is_true(vim.list_contains(command, "-modified"))
+        assert.are.equal(tostring(#lines[1] + #lines[2] + 4), command[6])
+        local tagged = '  N int `json:"n"`'
+        finish({ code = 0, stdout = vim.json.encode({ start = 3, ["end"] = 3, lines = { tagged } }) })
+        assert.is_true(vim.wait(500, function()
+            return api.nvim_buf_get_lines(source, 2, 3, false)[1] == tagged
+        end))
+        assert.are.equal(other, api.nvim_get_current_buf())
+        assert.are.equal(0, vim.fn.filereadable(name))
+    end)
+
+    it("discards a stale clear-tags result", function()
+        api.nvim_buf_set_name(source, vim.fn.tempname() .. ".go")
+        local finish, message
+        vim.notify = function(msg)
+            message = msg
+        end
+        vim.system = function(cmd, _, callback)
+            assert.are.equal("-clear-tags", cmd[#cmd])
+            finish = callback
+        end
+        tools.modify_tags(true)
+        api.nvim_buf_set_lines(source, 0, -1, false, { "new text" })
+        finish({ code = 0, stdout = '{"start":1,"end":1,"lines":["old text"]}' })
+        assert.is_true(vim.wait(500, function()
+            return message ~= nil
+        end))
+        assert.matches("buffer changed", message)
+        assert.are.same({ "new text" }, api.nvim_buf_get_lines(source, 0, -1, false))
     end)
 end)

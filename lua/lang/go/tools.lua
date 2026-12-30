@@ -75,29 +75,64 @@ function M.impl()
     end)
 end
 
--- Add or remove struct tags using gomodifytags
+-- gomodifytags reads a filename/byte-count/content archive on stdin. Offsets
+-- refer to this exact snapshot, including unsaved edits and UTF-8 bytes.
 function M.modify_tags(clear)
-    local fname = vim.fn.expand("%:p")
-    local row, col = unpack(vim.api.nvim_win_get_cursor(0))
-    local offset = vim.fn.line2byte(row) + col
-
-    if clear then
-        vim.system(
-            { "gomodifytags", "-file", fname, "-offset", tostring(offset), "-clear-tags", "-w" },
-            { text = true },
-            function(obj)
-                vim.schedule(function()
-                    if obj.code == 0 then
-                        vim.cmd("checktime")
-                    else
-                        vim.notify("gomodifytags failed: " .. (obj.stderr or ""), vim.log.levels.ERROR)
-                    end
-                end)
-            end
-        )
+    local api = vim.api
+    local buf = api.nvim_get_current_buf()
+    local fname = api.nvim_buf_get_name(buf)
+    if fname == "" or fname:find("\n") then
+        vim.notify("gomodifytags needs a file name without newlines", vim.log.levels.WARN)
         return
     end
 
+    local tick = api.nvim_buf_get_changedtick(buf)
+    local row, col = unpack(api.nvim_win_get_cursor(0))
+    local offset = api.nvim_buf_get_offset(buf, row - 1) + col
+    local text = table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n") .. "\n"
+    local stdin = ("%s\n%d\n%s"):format(fname, #text, text)
+
+    local function apply(result)
+        if result.code ~= 0 then
+            vim.notify("gomodifytags: " .. (result.stderr or ""), vim.log.levels.ERROR)
+            return
+        end
+        if not api.nvim_buf_is_loaded(buf) then
+            return
+        end
+        if api.nvim_buf_get_changedtick(buf) ~= tick or not vim.bo[buf].modifiable then
+            vim.notify("gomodifytags: buffer changed, edits skipped", vim.log.levels.WARN)
+            return
+        end
+        local edit = vim.npcall(vim.json.decode, result.stdout)
+        if
+            type(edit) ~= "table"
+            or type(edit.lines) ~= "table"
+            or not vim.islist(edit.lines)
+            or not edit.start
+            or not edit["end"]
+        then
+            vim.notify("gomodifytags: invalid response", vim.log.levels.ERROR)
+        elseif edit.errors then
+            vim.notify(table.concat(edit.errors, "\n"), vim.log.levels.ERROR)
+        else
+            api.nvim_buf_set_lines(buf, edit.start - 1, edit["end"], true, edit.lines)
+        end
+    end
+
+    local function run(args)
+        local cmd = { "gomodifytags", "-file", fname, "-modified", "-offset", tostring(offset), "-format", "json" }
+        vim.list_extend(cmd, args)
+        local ok, err = pcall(vim.system, cmd, { text = true, stdin = stdin }, vim.schedule_wrap(apply))
+        if not ok then
+            vim.notify("gomodifytags: " .. tostring(err), vim.log.levels.ERROR)
+        end
+    end
+
+    if clear then
+        run({ "-clear-tags" })
+        return
+    end
     vim.ui.input({ prompt = "Add tags (e.g. json,yaml): ", default = "json" }, function(tags)
         if not tags or tags == "" then
             return
@@ -106,29 +141,9 @@ function M.modify_tags(clear)
             { "snakecase", "camelcase", "lispcase", "pascalcase", "keep" },
             { prompt = "Transform: " },
             function(transform)
-                if not transform then
-                    return
+                if transform then
+                    run({ "-add-tags", tags, "-transform", transform })
                 end
-                vim.system({
-                    "gomodifytags",
-                    "-file",
-                    fname,
-                    "-offset",
-                    tostring(offset),
-                    "-add-tags",
-                    tags,
-                    "-transform",
-                    transform,
-                    "-w",
-                }, { text = true }, function(obj)
-                    vim.schedule(function()
-                        if obj.code == 0 then
-                            vim.cmd("checktime")
-                        else
-                            vim.notify("gomodifytags failed: " .. (obj.stderr or ""), vim.log.levels.ERROR)
-                        end
-                    end)
-                end)
             end
         )
     end)
