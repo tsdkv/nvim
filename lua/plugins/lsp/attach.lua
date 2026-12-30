@@ -2,39 +2,35 @@ local keymap = require("core.keymap")
 
 local M = {}
 
+local function picker(name, opts)
+    return function()
+        if require("plugins.telescope").ensure_setup() then
+            require("telescope.builtin")[name](opts)
+        end
+    end
+end
+
 local function keymaps(bufnr)
     keymap({
         {
             "grd",
-            function()
-                require("plugins.telescope").ensure_setup()
-                require("telescope.builtin").lsp_definitions()
-            end,
+            picker("lsp_definitions"),
             desc = "Go to Definition",
         },
         { "gD", vim.lsp.buf.declaration, desc = "Go to Declaration" },
         {
             "gri",
-            function()
-                require("plugins.telescope").ensure_setup()
-                require("telescope.builtin").lsp_implementations()
-            end,
+            picker("lsp_implementations"),
             desc = "Go to Implementation",
         },
         {
             "grr",
-            function()
-                require("plugins.telescope").ensure_setup()
-                require("telescope.builtin").lsp_references({ initial_mode = "normal" })
-            end,
+            picker("lsp_references", { initial_mode = "normal" }),
             desc = "Go to References",
         },
         {
             "grt",
-            function()
-                require("plugins.telescope").ensure_setup()
-                require("telescope.builtin").lsp_type_definitions()
-            end,
+            picker("lsp_type_definitions"),
             desc = "Go to Type Definition",
         },
 
@@ -54,10 +50,7 @@ local function keymaps(bufnr)
         },
         {
             "<leader>ls",
-            function()
-                require("plugins.telescope").ensure_setup()
-                require("telescope.builtin").lsp_document_symbols()
-            end,
+            picker("lsp_document_symbols"),
             desc = "Document Symbols",
         },
         {

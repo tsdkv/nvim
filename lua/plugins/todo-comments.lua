@@ -4,7 +4,6 @@ M.keymap = {
     {
         "<leader>ft",
         function()
-            require("plugins.telescope").ensure_setup()
             vim.cmd("TodoTelescope")
         end,
         desc = "Search TODO comments",

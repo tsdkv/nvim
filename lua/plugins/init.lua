@@ -115,7 +115,7 @@ load.later("plugins.git")
 load.later("hardtime")
 load.later("plugins.bookmarks")
 load.later("plugins.neoscroll")
-load.later("plugins.telescope")
+load.now("plugins.telescope") -- register the bindings only
 load.later("plugins.todo-comments")
 load.later("plugins.trouble")
 load.later("plugins.flash")
