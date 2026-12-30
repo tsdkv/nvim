@@ -1,6 +1,5 @@
 -- Plugin-free keymaps only. Plugin-specific maps live next to their plugin file.
 vim.keymap.set("n", "<leader>w", "<cmd>w<cr>", { desc = "Save File" })
-vim.keymap.set("n", "<leader>W", "<cmd>noautocmd w<cr>", { desc = "Save without format" })
 vim.keymap.set("n", "<leader>qq", "<cmd>q<cr>", { desc = "Quit Neovim" })
 vim.keymap.set("v", "<", "<gv", { desc = "Indent Left (Keep Selection)" })
 vim.keymap.set("v", ">", ">gv", { desc = "Indent Right (Keep Selection)" })

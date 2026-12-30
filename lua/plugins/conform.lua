@@ -1,6 +1,21 @@
 local M = {}
 
+-- Keep BufWritePost (in particular LSP didSave) and any other write hooks.
+function M.write_without_format()
+    local buf = vim.api.nvim_get_current_buf()
+    local previous = vim.b[buf].disable_autoformat
+    vim.b[buf].disable_autoformat = true
+    local ok, err = pcall(vim.cmd.write)
+    if vim.api.nvim_buf_is_valid(buf) then
+        vim.b[buf].disable_autoformat = previous
+    end
+    if not ok then
+        error(err, 0)
+    end
+end
+
 M.keymap = {
+    { "<leader>W", M.write_without_format, desc = "Save without format" },
     {
         "<leader>lf",
         function()
@@ -49,13 +64,13 @@ function M.setup()
             -- Go formats asynchronously AFTER save instead: goimports' import
             -- resolution can exceed any sync timeout on a cold cache, and
             -- saving must never block.
-            if vim.bo[bufnr].filetype == "go" then
+            if vim.b[bufnr].disable_autoformat or vim.bo[bufnr].filetype == "go" then
                 return
             end
             return { timeout_ms = 2000, lsp_format = "fallback" }
         end,
         format_after_save = function(bufnr)
-            if vim.bo[bufnr].filetype ~= "go" then
+            if vim.b[bufnr].disable_autoformat or vim.bo[bufnr].filetype ~= "go" then
                 return
             end
             return { lsp_format = "fallback" }
