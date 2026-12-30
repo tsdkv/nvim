@@ -65,6 +65,31 @@ describe("gopls workspace selection", function()
         assert.are.equal(base, config.root_dir)
         assert.is_nil(config.settings.gopls["local"])
     end)
+
+    it("remembers service directories independently and ignores empty .git markers", function()
+        vim.fn.mkdir(base .. "/one/service/.git")
+        vim.fn.mkdir(base .. "/two/service")
+        for _, dir in ipairs({ "one", "two" }) do
+            local root = base .. "/" .. dir
+            assert.are.equal(0, vim.system({ "git", "init", "-q", root }):wait().code)
+            api.nvim_set_current_dir(root .. "/service")
+            assert.are.equal(root, require("core.worktree").root(vim.fn.getcwd()))
+            local client = client_for(dir .. "/service")
+            assert.are.equal(root .. "/service", client.root_dir)
+            assert.is_false(client.settings.gopls.expandWorkspaceToModule)
+        end
+        assert.are.equal(base .. "/one/service", client_for("one/service").root_dir)
+    end)
+
+    it("keeps the full module when starting there and ignores an outside go.work", function()
+        vim.fn.writefile({ "go 1.22", "use ./one" }, base .. "/go.work")
+        assert.are.equal(0, vim.system({ "git", "init", "-q", base .. "/one" }):wait().code)
+        api.nvim_set_current_dir(base .. "/one")
+        assert.are.equal(base .. "/one", client_for("one/service").root_dir)
+        api.nvim_set_current_dir(base .. "/one/service")
+        assert.are.equal(base .. "/one", client_for("one/service").root_dir)
+        assert.are.equal(base .. "/one/service/nested", client_for("one/service/nested").root_dir)
+    end)
 end)
 
 describe("Document highlights", function()

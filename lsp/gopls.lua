@@ -1,39 +1,48 @@
-local markers = { "go.work", "go.mod", ".git" }
-local boundaries = { markers }
-local cwd, project
+local worktree = require("core.worktree")
+local markers = { "go.work", "go.mod" }
+local scopes = {}
 
 local function root_dir(buf, on_dir)
-    -- Capture the working directory on the first Go file. Resolving this
-    -- config can happen earlier, for an unrelated filetype or :checkhealth.
-    if not cwd then
-        cwd = vim.fn.resolve(vim.fn.getcwd())
-        project = vim.fs.root(cwd, boundaries)
-        if project and not (vim.uv.fs_stat(project .. "/go.mod") or vim.uv.fs_stat(project .. "/go.work")) then
-            project = nil
+    local file = vim.fn.resolve(vim.api.nvim_buf_get_name(buf))
+    local repo = worktree.root(file)
+    local project = vim.fs.root(file, { markers })
+    if repo and (not project or not vim.fs.relpath(repo, project)) then
+        return on_dir(repo)
+    end
+    -- Each checkout has distinct absolute module paths. Keep the first
+    -- selection for each project even after changing tabs or directories.
+    if project then
+        local cwd = vim.fn.resolve(vim.fn.getcwd())
+        if not scopes[project] and vim.fs.relpath(project, cwd) and vim.fs.relpath(cwd, file) then
+            scopes[project] = cwd
+        end
+        local scope = scopes[project]
+        if scope and vim.fs.relpath(scope, file) then
+            return on_dir(scope)
         end
     end
-    local file = vim.fn.resolve(vim.api.nvim_buf_get_name(buf))
-    if project and vim.fs.relpath(cwd, file) and vim.fs.root(file, boundaries) == project then
-        on_dir(cwd)
-    else
-        on_dir(vim.fs.root(buf, markers))
+    -- Prefer an enclosing go.work, but never a module in a parent checkout.
+    local root = vim.fs.root(file, markers)
+    if root and repo and not vim.fs.relpath(repo, root) then
+        root = project
     end
+    on_dir(root)
 end
 
 local function before_init(_, config)
     local root = config.root_dir
-    if not root then
+    -- A go.work client may serve unrelated modules. Let goimports group per file.
+    if not root or vim.uv.fs_stat(root .. "/go.work") then
         return
     end
     local settings = config.settings.gopls
-    if root == cwd and project and cwd ~= project then
+    if not vim.uv.fs_stat(root .. "/go.mod") then
+        if root == worktree.root(root) then
+            return -- Standalone checkout with no module of its own.
+        end
         settings.expandWorkspaceToModule = false
     end
-    -- A go.work client may serve unrelated modules. Per-file grouping
-    -- remains with goimports in that case.
-    if not vim.uv.fs_stat(root .. "/go.work") then
-        settings["local"] = require("lang.go.module").module_path(root) or ""
-    end
+    settings["local"] = require("lang.go.module").module_path(root) or ""
 end
 
 return {
