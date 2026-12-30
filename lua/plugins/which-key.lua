@@ -13,6 +13,7 @@ function M.setup()
     -- Group labels only. Individual maps are registered by each plugin file natively,
     -- but which-key can still pick up their descriptions.
     require("which-key").add({
+        { "<leader>a", group = "Worktrees / Review" },
         { "<leader>g", group = "Git" },
         { "<leader>f", group = "Find" },
         { "<leader>l", group = "LSP / Code" },

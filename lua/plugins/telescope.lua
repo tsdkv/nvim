@@ -64,7 +64,16 @@ local function run_builtin(name)
     end
 end
 
+local function worktrees(action)
+    return function()
+        if M.ensure_setup() then
+            require("plugins.telescope.worktrees")[action]()
+        end
+    end
+end
+
 M.keymap = {
+    { "<leader>aw", worktrees("switch"), desc = "Open worktree in new tab" },
     { "<leader>f<cr>", run_builtin("resume"), desc = "Resume last search" },
     { "<leader>ff", run_builtin("find_files"), desc = "Find files" },
     { "<leader>fg", run_builtin("live_grep"), desc = "Live grep" },
