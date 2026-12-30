@@ -10,6 +10,7 @@ M.setup = function()
     require("neo-tree").setup({
         close_if_last_window = true,
         enable_git_status = git_available,
+        git_status_scope_to_path = true,
         auto_clean_after_session_restore = true,
         enable_diagnostics = false,
 

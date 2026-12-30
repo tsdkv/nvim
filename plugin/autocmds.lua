@@ -21,12 +21,6 @@ vim.api.nvim_create_autocmd("BufReadPost", {
     end,
 })
 
--- Reload buffers changed on disk when nvim regains focus
-vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
-    group = vim.api.nvim_create_augroup("CheckTime", { clear = true }),
-    command = "checktime",
-})
-
 -- Equalize splits when the terminal window is resized
 vim.api.nvim_create_autocmd("VimResized", {
     group = vim.api.nvim_create_augroup("ResizeWindows", { clear = true }),
